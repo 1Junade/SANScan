@@ -107,28 +107,23 @@ def RunWifi():
     except PermissionError:
         return None # catches error and leaves function, key entry needs admin
     
-    paperNum = 0 # starts at zero
-    RunWifi_list = []
-
-    while True:
-
-        try:
-            # grab network folders
-            Network_GUID = winreg.EnumKey(folder, paperNum)
-            netFolder = winreg.OpenKey(folder, Network_GUID) # open the networks GUID folder inside Profiles
-            netName = GetValue(netFolder, "ProfileName") # send GetValue to grab ProfileName, catch what it hands back
-            if netName is None: # GetValue hands back None when ProfileName is missing
-                netName = "No Name Found" # placeholder so the network still shows up
-            winreg.CloseKey(netFolder) # put key back with the network folder
-            netInfo = {} # new empty dict for this one network, holds all its info
-            netInfo["Name"] = netName # save the name in the box labeled Name
-            RunWifi_list.append(netInfo) # put this networks dict in the list
-            paperNum +=1 # next folder
-
-        except OSError:
-            winreg.CloseKey(folder) # close the key, and return list
-            return RunWifi_list
-
+    wifiList = []
+    with folder: # closes folder by itself when block ends
+        numFolders = winreg.QueryInfoKey(folder)[0] # how many network folders are inside
+        for i in range(numFolders): # loop through the amount of folders.
+            networkGUID = winreg.EnumKey(folder, i) # name of the network folder number i
+            try:
+                with winreg.OpenKey(folder, networkGUID) as netFolder: # open just the current network folder
+                    netName = GetValue(netFolder, "ProfileName")
+            except OSError:
+                netName = "Cant Read" # this network failed, keep going with the rest
+            if netName is None: # check if a network profile name is missing
+                netName = "No Name Found."
+            netInfo = {} # new dict for this network
+            netInfo["Name"] = netName # save the name of the network
+            wifiList.append(netInfo) # add network to the list       
+    return wifiList
+           
 if not ctypes.windll.shell32.IsUserAnAdmin():
 
     # check if user is running as admin, if not relaunch with admin popup
