@@ -190,9 +190,9 @@ while True:
             print(f"{"":-^40}")
         else:
             print(f"{"":-^40}")
-            highest = 0  # finds biggest url number, so missing ones dont get skipped
+            highest = 0  # biggest url number so far, so missing ones still get flagged
             for name in TypedPaths_dict:
-                if name.startswith("url") and name[3:].isdigit():
+                if name.startswith("url") and name[3:].isdigit(): # only url + number names, skips trash so int doesnt crash
                     urlNum = int(name[3:])
                     if urlNum > highest:
                         highest = urlNum
