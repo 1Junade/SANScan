@@ -33,15 +33,14 @@ def RunMRU():
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU") 
     except FileNotFoundError:
         return {}, ""
-    paperNum = 0   # paper number, starts at 0
     MRUdict = {}
     MRUorder = "" # backup incase MRUList doesnt exist
 
-    while True:
-
-        try:
-            # grab paper number paperNum from folder, typed = what was typed, valType = (1,2,etc)
-            letter, typed, valType =  winreg.EnumValue(folder , paperNum)
+    with folder: # open folder
+        numValue = winreg.QueryInfoKey(folder)[1] # grab the amount of papers in the folder
+        for i in range(numValue): # loop through numValue (number of papers in the folder)
+            # grab paper number(i) from folder, typed = what was typed, valType = (1,2,etc)
+            letter, typed, valType = winreg.EnumValue(folder, i)
             if letter == "MRUList":
                 MRUorder = typed # get data, the order of MRUList
             else:
@@ -49,11 +48,8 @@ def RunMRU():
                     MRUdict[letter] = typed[:-2] # slice last two chars \1 only if its there
                 else:
                     MRUdict[letter] = typed # no \1 is saved noramlly 
-            paperNum+=1 # next page
-        except OSError:
-            winreg.CloseKey(folder) # done reading, put the folder back
-            return MRUdict, MRUorder # stop when no papers r left, hand back MRUdict and MRUorder
-
+    return MRUdict, MRUorder # hand back MRUdict and MRUorder
+            
 # reads TypedPaths from the registry, hands back TypedPath_dict
 def RunTypedPaths():
 
@@ -129,6 +125,7 @@ if not ctypes.windll.shell32.IsUserAnAdmin():
     # check if user is running as admin, if not relaunch with admin popup
     ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, f'"{__file__}"', None, 1)
     sys.exit() # close the non admin copy
+
 
 while True:    
 
