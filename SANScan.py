@@ -60,7 +60,7 @@ def RunTypedPaths():
     try:
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths")
     except FileNotFoundError:
-        return {}  # return empty dict, incase TypedPaths doesnt exist
+        return None  # return None, incase TypedPaths doesnt exist
     TypedPath_dict = {} 
 
     with folder: # open folder and automatically close when done
@@ -184,9 +184,13 @@ def main():
         elif UserInput == 2:
             # catch RunTypedPaths
             TypedPaths_dict = RunTypedPaths()
-            if TypedPaths_dict == {}: # check if TypedPaths_dict is empty
+            if TypedPaths_dict is None: # catch if TypedPaths doesnt exist at all
                 print(f"{"":-^40}")
-                print(f"{"TypedPaths not found.":^40}")
+                print(f"{"TypedPaths does not exist.":^40}")
+                print(f"{"":-^40}")
+            elif TypedPaths_dict == {}: # check if TypedPaths_dict exists but is empty
+                print(f"{"":-^40}")
+                print(f"{"TypedPaths exists but is empty, possibly been cleared, or has not been used.":^40}")
                 print(f"{"":-^40}")
             else:
                 print(f"{"":-^40}")
