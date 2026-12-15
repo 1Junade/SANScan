@@ -125,10 +125,12 @@ def RunWifi():
            
 if not ctypes.windll.shell32.IsUserAnAdmin():
 
-    # check if user is running as admin, if not relaunch with admin popup
-    ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, f'"{__file__}"', None, 1)
-    sys.exit() # close the non admin copy
-
+    # check if user is running as admin, if not relaunch with admin popup, result > 32 means user didnt run as admin
+    result = ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, f'"{__file__}"', None, 1)
+    if result > 32:
+        sys.exit() # close the non admin copy
+    else:
+        print("SANScan isn't running as admin and Wi-Fi scan wont work.")
 
 while True:    
 
