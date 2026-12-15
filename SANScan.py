@@ -80,9 +80,8 @@ def RunKeys():
     try:
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run")
     except FileNotFoundError:
-        return {} # return and leave function with empty dict, incase Run doesnt exist
+        return None # return None and leave function if RunKeys does not exist
     RunPath_dict = {}
-
     with folder: # open folder and automatically close when done
         numValue = winreg.QueryInfoKey(folder)[1] # grab the amount of papers inside the RunKeys folder
         for i in range(numValue): # loop through the RunKeys folder
@@ -190,7 +189,7 @@ def main():
                 print(f"{"":-^40}")
             elif TypedPaths_dict == {}: # check if TypedPaths_dict exists but is empty
                 print(f"{"":-^40}")
-                print(f"{"TypedPaths exists but is empty, possibly been cleared, or has not been used.":^40}")
+                print(f"{"TypedPaths exists but is empty, possibly been cleared or has not been used.":^40}")
                 print(f"{"":-^40}")
             else:
                 print(f"{"":-^40}")
@@ -212,19 +211,23 @@ def main():
                 print(f"{"":-^40}")
 
         elif UserInput == 3:
-            # catch RunPath_dict
-            RunPath_dict = RunKeys()
-            if RunPath_dict == {}: # check whether Run path dict is empty
+            # catch Runkeys_Path_dict from RunKeys()
+            Runkeys_Path_dict = RunKeys()
+            if Runkeys_Path_dict is None: # check if Runkeys exists
                 print(f"{"":-^40}")
-                print(f"{"No Run keys found.":^40}")
+                print(f"{"Run keys does not exist.":^40}")
+                print(f"{"":-^40}")
+            elif Runkeys_Path_dict == {}: # check whether Runkeys path exists but is empty.
+                print(f"{"":-^40}")
+                print(f"{"Run keys exists but is empty, possibly has no start up applications.":^40}")
                 print(f"{"":-^40}")
             else:
                 # loop through each startup app and its path
-                for appName in RunPath_dict:
+                for appName in Runkeys_Path_dict:
                     print(f"{"":-^40}")
                     print(f"{appName:^40}") # print app name
                     width = shutil.get_terminal_size().columns # get how wide the terminal is
-                    print(textwrap.fill(str(RunPath_dict[appName]), width=width)) # print app name path
+                    print(textwrap.fill(str(Runkeys_Path_dict[appName]), width=width)) # print app name path
                 print(f"{"":-^40}")
                 print(f"{"Run Keys Done":^40}")
                 print(f"{"":-^40}")
