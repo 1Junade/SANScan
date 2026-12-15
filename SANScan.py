@@ -61,20 +61,19 @@ def RunTypedPaths():
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths")
     except FileNotFoundError:
         return {}  # return empty dict, incase TypedPaths doesnt exist
-    paperNum = 0 # paper number starts at 0
     TypedPath_dict = {} 
 
-    while True:
-
-        try:
-            # grab paper number paperNum, Name = url1, url2, etc, Path = what was typed in the adress bar
-            Name, Path, valType = winreg.EnumValue(folder, paperNum)
-            TypedPath_dict[Name] = Path
-            paperNum +=1
-        except OSError:
-            winreg.CloseKey(folder) # done reading the TypedPaths folder, put folder back
-            return TypedPath_dict   # hand back the new dict 
-        
+    with folder: # open folder and automatically close when done
+        numValue = winreg.QueryInfoKey(folder)[1] # grab the amount of papers inside the TypedPaths folder
+        for i in range(numValue): # loop through each paper inside the folder.
+            # grab paper number(i), Name = url1, url2, etc, Path = what was typed in the adress bar
+            Name, Path, valType = winreg.EnumValue(folder, i)
+            if not isinstance(Path, str): #Check if Path is a string
+                print(f"Not text, skipped: {Path}")
+                continue
+            TypedPath_dict[Name] = Path # add name and path to dict
+    return TypedPath_dict
+            
 def RunKeys():
 
     # check if Run exists
@@ -125,7 +124,7 @@ def RunWifi():
            
 if not ctypes.windll.shell32.IsUserAnAdmin():
 
-    # check if user is running as admin, if not relaunch with admin popup, result > 32 means user didnt run as admin
+    # check if user is running as admin, if not relaunch with admin popup, result > 32 means user ran as admin
     result = ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, f'"{__file__}"', None, 1)
     if result > 32:
         sys.exit() # close the non admin copy
