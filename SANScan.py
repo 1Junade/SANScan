@@ -32,7 +32,7 @@ def RunMRU():
     try:
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU") 
     except FileNotFoundError:
-        return {}, ""
+        return None, ""
     MRUdict = {}
     MRUorder = "" # backup incase MRUList doesnt exist
 
@@ -157,11 +157,14 @@ def main():
 
         elif UserInput == 1:
             MRUdict, MRUorder = RunMRU() 
-            # check if there was no dict found
-            if MRUdict == {}:
-                print()
+            # check if MRUdict is empty or not found
+            if MRUdict is None:
                 print(f"{"":-^40}")
-                print(f"{"RunMRU not found.":^40}")
+                print(f"{"RunMRU does not exist.":^40}")
+                print(f"{"":-^40}")
+            elif MRUdict == {}:
+                print(f"{"":-^40}")
+                print(f"{"RunMRU exist but is empty. Possibly been cleared.":^40}")
                 print(f"{"":-^40}")
             else:
                 print(f"{"":-^40}")
