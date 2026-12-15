@@ -26,8 +26,8 @@ def GetValue(netFolder, valueName):
     
 # reads RunMRU from registry, hands back MRUdict and MRUorder
 def RunMRU():
-    # open RunMRU folder inside HKEY_CURRENT_USER, frolder is the handle for the folder
-    # check if RunMRU exisit.
+    # open RunMRU folder inside HKEY_CURRENT_USER, folder is the handle for the folder
+    # check if RunMRU exists
 
     try:
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU") 
@@ -50,7 +50,7 @@ def RunMRU():
                 if typed.endswith(r"\1"):
                     MRUdict[letter] = typed[:-2] # slice last two chars \1 only if its there
                 else:
-                    MRUdict[letter] = typed # no \1 is saved noramlly 
+                    MRUdict[letter] = typed # no \1 is saved normally 
     return MRUdict, MRUorder # hand back MRUdict and MRUorder
             
 # reads TypedPaths from the registry, hands back TypedPath_dict
@@ -65,8 +65,8 @@ def RunTypedPaths():
 
     with folder: # open folder and automatically close when done
         numValue = winreg.QueryInfoKey(folder)[1] # grab the amount of papers inside the TypedPaths folder
-        for i in range(numValue): # loop through each paper inside the folder.
-            # grab paper number(i), Name = url1, url2, etc, Path = what was typed in the adress bar
+        for i in range(numValue): # loop through each paper inside the folder
+            # grab paper number(i), Name = url1, url2, etc, Path = what was typed in the address bar
             Name, Path, valType = winreg.EnumValue(folder, i)
             if not isinstance(Path, str): #Check if Path is a string
                 print(f"Not text, skipped: {Path}")
@@ -95,24 +95,24 @@ def RunKeys():
 
 def RunWifi():
 
-    # check is Network list profiles exist
+    # check if Network list profiles exist
     try:
         folder = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkList\Profiles")
     except FileNotFoundError:
-        return [] # return empty list and leave funcation if it doesnt exist
+        return [] # return empty list and leave function if it doesnt exist
     except PermissionError:
         return None # catches error and leaves function, key entry needs admin
     
     wifiList = []
     with folder: # closes folder by itself when block ends
         numFolders = winreg.QueryInfoKey(folder)[0] # how many network folders are inside
-        for i in range(numFolders): # loop through the amount of folders.
+        for i in range(numFolders): # loop through the amount of folders
             networkGUID = winreg.EnumKey(folder, i) # name of the network folder number i
             try:
                 with winreg.OpenKey(folder, networkGUID) as netFolder: # open just the current network folder
                     netName = GetValue(netFolder, "ProfileName")
             except OSError:
-                netName = "Cant Read" # this network failed, keep going with the rest
+                netName = "Can't Read" # this network failed, keep going with the rest
             if netName is None: # check if a network profile name is missing
                 netName = "No Name Found."
             netInfo = {} # new dict for this network
@@ -129,7 +129,7 @@ def main():
         if result > 32:
             sys.exit() # close the non admin copy
         else:
-            print("SANScan isn't running as admin and Wi-Fi scan wont work.")
+            print("SANScan isn't running as admin and Wi-Fi scan won't work.")
 
     while True:    
 
@@ -217,7 +217,7 @@ def main():
                 print(f"{"":-^40}")
                 print(f"{"Run keys does not exist.":^40}")
                 print(f"{"":-^40}")
-            elif Runkeys_Path_dict == {}: # check whether Runkeys path exists but is empty.
+            elif Runkeys_Path_dict == {}: # check whether Runkeys path exists but is empty
                 print(f"{"":-^40}")
                 print(f"{"Run keys exists but is empty, possibly has no start up applications.":^40}")
                 print(f"{"":-^40}")
