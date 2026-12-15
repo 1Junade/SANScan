@@ -81,20 +81,19 @@ def RunKeys():
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run")
     except FileNotFoundError:
         return {} # return and leave function with empty dict, incase Run doesnt exist
-    paperNum = 0 # paper number starts at 0
     RunPath_dict = {}
 
-    while True:
-
-        try:
+    with folder: # open folder and automatically close when done
+        numValue = winreg.QueryInfoKey(folder)[1] # grab the amount of papers inside the RunKeys folder
+        for i in range(numValue): # loop through the RunKeys folder
             # grabs Paper num from folder, Name = Spotify, Discord, Mozilla, etc, Path, full path of startup apps
-            Name, fullPath, valType = winreg.EnumValue(folder, paperNum)
-            RunPath_dict[Name] = fullPath
-            paperNum +=1
-        except OSError:
-            winreg.CloseKey(folder) # done reading the Run folder, put folder back
-            return RunPath_dict # hand back new dict
-        
+            Name, fullPath, valType = winreg.EnumValue(folder, i)
+            if not isinstance(fullPath, str): #Check if fullPath is a string
+                print(f"Not text, skipped: {fullPath}")
+                continue
+            RunPath_dict[Name] = fullPath # Adds fullPath to the dict with the key Name
+    return RunPath_dict # hand back new dict
+
 def RunWifi():
 
     # check is Network list profiles exist
