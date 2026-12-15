@@ -164,7 +164,7 @@ def main():
                 print(f"{"":-^40}")
             elif MRUdict == {}:
                 print(f"{"":-^40}")
-                print(f"{"RunMRU exist but is empty. Possibly been cleared.":^40}")
+                print(f"{"RunMRU exists but is empty, possibly been cleared, or has not been used.":^40}")
                 print(f"{"":-^40}")
             else:
                 print(f"{"":-^40}")
