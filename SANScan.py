@@ -223,12 +223,12 @@ def main():
                 print(f"{"":-^40}")
 
         elif UserInput == 4:
-                # catch RunWifi list
+            # catch RunWifi list
             RunWifi_list = RunWifi()
-            if RunWifi_list is None: # check if user is running as admin # Check if user is running as admin
+            if RunWifi_list is None: # check if user is running as admin
                 print(f"{"":-^40}")
                 print(f"{"Run Program as Admin.":^40}")
-            elif RunWifi_list == []: # check if user has any networks in the list == []: # check if user has any networks in the list
+            elif RunWifi_list == []: # check if user has any networks in the list
                 print(f"{"":-^40}")
                 print(f"{"No Networks Found.":^40}")
             else:
