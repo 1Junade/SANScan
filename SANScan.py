@@ -3,6 +3,7 @@ import textwrap # text wrap long text to fit terminal
 import shutil # get terminal width for textwrap
 import ctypes # call windows functions, calling admin
 import sys # python info used to relaunch as admin
+from datetime import datetime, timedelta, timezone # turn registry time into a real date
 
 def PrintHeader(title):
     """Prints a header box with the title inside.
@@ -51,21 +52,30 @@ def GetValue(netFolder, valueName):
         return data  # hand back just the data
     except FileNotFoundError:
         return None # no file means value doesnt exist in this network folder
+
+def KeyTime(folder):
+    """Turns a key's last written time into a readable UTC date.
+    Hands back the date as a string."""
+
+    rawTime = winreg.QueryInfoKey(folder)[2] # 100 nanosecond ticks since Jan 1 1601
+    realTime = datetime(1601, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=rawTime // 10) # convert to microseconds and add to Jan 1 1601
+    return realTime.strftime("%Y-%m-%d %H:%M:%S UTC")
     
 def RunMRU():
     """Reads RunMRU from the registry, the commands typed in the Run box.
-    Hands back MRUdict (letter to command) and MRUorder (newest first).
-    Hands back None and "" if RunMRU does not exist."""
+    Hands back MRUdict (letter to command), MRUorder (newest first), and KTime (when the key was last written).
+    Hands back None, "", and None if RunMRU does not exist."""
     
     # check if RunMRU exists
     try:
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU") 
     except FileNotFoundError:
-        return None, ""
+        return None, "", None
     MRUdict = {}
     MRUorder = "" # backup incase MRUList doesnt exist
 
     with folder: # open folder
+        KTime = KeyTime(folder) # get the last written time of the folder
         numValue = winreg.QueryInfoKey(folder)[1] # grab the amount of papers in the folder
         for i in range(numValue): # loop through numValue (number of papers in the folder)
             # grab paper number(i) from folder, typed = what was typed, valType = (1,2,etc)
@@ -80,21 +90,22 @@ def RunMRU():
                     MRUdict[letter] = typed[:-2] # slice last two chars \1 only if its there
                 else:
                     MRUdict[letter] = typed # no \1 is saved normally 
-    return MRUdict, MRUorder # hand back MRUdict and MRUorder
+    return MRUdict, MRUorder, KTime # hand back MRUdict, MRUorder, and KTime
             
 def RunTypedPaths():
     """Reads TypedPaths from the registry, the paths typed in the File Explorer address bar.
-    Hands back TypedPath_dict (url name to path).
-    Hands back None if TypedPaths does not exist."""
+    Hands back TypedPath_dict (url name to path) and KTime (when the key was last written).
+    Hands back None and None if TypedPaths does not exist."""
 
     # check if TypedPaths exist
     try:
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths")
     except FileNotFoundError:
-        return None  # return None, incase TypedPaths doesnt exist
+        return None, None  # return None, incase TypedPaths doesnt exist
     TypedPath_dict = {} 
 
     with folder: # open folder and automatically close when done
+        KTime = KeyTime(folder) # get the last written time of the folder
         numValue = winreg.QueryInfoKey(folder)[1] # grab the amount of papers inside the TypedPaths folder
         for i in range(numValue): # loop through each paper inside the folder
             # grab paper number(i), Name = url1, url2, etc, Path = what was typed in the address bar
@@ -103,20 +114,21 @@ def RunTypedPaths():
                 print(f"Not text, skipped: {Path}")
                 continue
             TypedPath_dict[Name] = Path # add name and path to dict
-    return TypedPath_dict
+    return TypedPath_dict, KTime # hand back new TypedPath_dict and KTime
 
 def RunKeys():
     """Reads the Run key from the registry, the programs that start when the user logs in.
-    Hands back RunPath_dict (app name to full path).
-    Hands back None if the Run key does not exist."""
+    Hands back RunPath_dict (app name to full path) and KTime (when the key was last written).
+    Hands back None and None if the Run key does not exist."""
 
     # check if Run exists
     try:
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run")
     except FileNotFoundError:
-        return None # return None and leave function if RunKeys does not exist
+        return None, None # return None and leave function if RunKeys does not exist
     RunPath_dict = {}
     with folder: # open folder and automatically close when done
+        KTime = KeyTime(folder) # get the last written time of the folder
         numValue = winreg.QueryInfoKey(folder)[1] # grab the amount of papers inside the RunKeys folder
         for i in range(numValue): # loop through the RunKeys folder
             # grabs Paper num from folder, Name = Spotify, Discord, Mozilla, etc, Path, full path of startup apps
@@ -125,7 +137,7 @@ def RunKeys():
                 print(f"Not text, skipped: {fullPath}")
                 continue
             RunPath_dict[Name] = fullPath # Adds fullPath to the dict with the key Name
-    return RunPath_dict # hand back new dict
+    return RunPath_dict, KTime  # hand back new dict RunPath_dict and KTime
 
 def RunWifi():
     """Reads the network profiles Windows saved for every network the PC joined.
@@ -187,8 +199,10 @@ def main():
             break
 
         elif UserInput == 1:
-            MRUdict, MRUorder = RunMRU()
+            MRUdict, MRUorder, KTime = RunMRU()
             PrintHeader("RunMRU (newest first)")
+            if KTime is not None: # if key time is not none, happens when RunMRU does exist
+                print(f" Last written: {KTime}")
             # check if MRUdict is empty or not found
             if MRUdict is None:
                 PrintMessage("RunMRU does not exist.")
@@ -206,8 +220,10 @@ def main():
 
         elif UserInput == 2:
             # catch RunTypedPaths
-            TypedPaths_dict = RunTypedPaths()
+            TypedPaths_dict, KTime = RunTypedPaths()
             PrintHeader("Typed Paths (newest first)")
+            if KTime is not None: # if key time is not none, happens when TypedPaths does exist
+                print(f" Last written: {KTime}")
             if TypedPaths_dict is None: # catch if TypedPaths doesnt exist at all
                 PrintMessage("TypedPaths does not exist.")
             elif TypedPaths_dict == {}: # check if TypedPaths_dict exists but is empty
@@ -230,8 +246,10 @@ def main():
 
         elif UserInput == 3:
             # catch Runkeys_Path_dict from RunKeys()
-            Runkeys_Path_dict = RunKeys()
+            Runkeys_Path_dict, KTime = RunKeys()
             PrintHeader("Run Keys (start at login)")
+            if KTime is not None: # if key time is not none, happens when RunKeys does exist
+                print(f" Last written: {KTime}")
             if Runkeys_Path_dict is None: # check if Runkeys exists
                 PrintMessage("Run keys does not exist.")
             elif Runkeys_Path_dict == {}: # check whether Runkeys path exists but is empty
