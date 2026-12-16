@@ -4,8 +4,10 @@ import shutil # get terminal width for textwrap
 import ctypes # call windows functions, calling admin
 import sys # python info used to relaunch as admin
 
-# menu, pick an artifact to run
 def ShowMenu():
+    """Prints the menu so the user can pick an artifact to run.
+    Hands back nothing, it just prints."""
+    
     print(f"\n{"":-^40}")
     print(f"{"Menu":^40}")
     print(f"{"":-^40}")
@@ -16,19 +18,22 @@ def ShowMenu():
     print("0. Quit")
     print(f"{"":-^40}")
 
-# grabs one value from a network folder by its name, hands back None if its missing
 def GetValue(netFolder, valueName):
+    """Grabs one value from a network folder by its name.
+    Hands back the data, or None if the value is missing."""
+    
     try: 
         data, valType = winreg.QueryValueEx(netFolder, valueName)
         return data  # hand back just the data
     except FileNotFoundError:
         return None # no file means value doesnt exist in this network folder
     
-# reads RunMRU from registry, hands back MRUdict and MRUorder
 def RunMRU():
-    # open RunMRU folder inside HKEY_CURRENT_USER, folder is the handle for the folder
+    """Reads RunMRU from the registry, the commands typed in the Run box.
+    Hands back MRUdict (letter to command) and MRUorder (newest first).
+    Hands back None and "" if RunMRU does not exist."""
+    
     # check if RunMRU exists
-
     try:
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU") 
     except FileNotFoundError:
@@ -53,8 +58,10 @@ def RunMRU():
                     MRUdict[letter] = typed # no \1 is saved normally 
     return MRUdict, MRUorder # hand back MRUdict and MRUorder
             
-# reads TypedPaths from the registry, hands back TypedPath_dict
 def RunTypedPaths():
+    """Reads TypedPaths from the registry, the paths typed in the File Explorer address bar.
+    Hands back TypedPath_dict (url name to path).
+    Hands back None if TypedPaths does not exist."""
 
     # check if TypedPaths exist
     try:
@@ -73,8 +80,11 @@ def RunTypedPaths():
                 continue
             TypedPath_dict[Name] = Path # add name and path to dict
     return TypedPath_dict
-            
+
 def RunKeys():
+    """Reads the Run key from the registry, the programs that start when the user logs in.
+    Hands back RunPath_dict (app name to full path).
+    Hands back None if the Run key does not exist."""
 
     # check if Run exists
     try:
@@ -94,6 +104,10 @@ def RunKeys():
     return RunPath_dict # hand back new dict
 
 def RunWifi():
+    """Reads the network profiles Windows saved for every network the PC joined.
+    Needs admin since it reads HKEY_LOCAL_MACHINE.
+    Hands back wifiList, a list of dicts with each network's Name.
+    Hands back None if not running as admin, or an empty list if no networks are found."""
 
     # check if Network list profiles exist
     try:
@@ -120,8 +134,9 @@ def RunWifi():
             wifiList.append(netInfo) # add network to the list       
     return wifiList
 
-# starts SANScan, admin check then menu
 def main():
+    """Starts SANScan. Asks for admin with a popup, then runs the menu loop until the user quits."""
+    
     if not ctypes.windll.shell32.IsUserAnAdmin():
 
         # check if user is running as admin, if not relaunch with admin popup, result > 32 means user ran as admin
