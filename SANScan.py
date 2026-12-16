@@ -105,17 +105,15 @@ def RunKeys():
 
 def RunWifi():
     """Reads the network profiles Windows saved for every network the PC joined.
-    Needs admin since it reads HKEY_LOCAL_MACHINE.
+    Needs admin since it reads HKEY_LOCAL_MACHINE, main checks for admin first.
     Hands back wifiList, a list of dicts with each network's Name.
-    Hands back None if not running as admin, or an empty list if no networks are found."""
+    Hands back None if the network profiles key does not exist, or an empty list if no networks are saved."""
 
     # check if Network list profiles exist
     try:
         folder = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkList\Profiles")
     except FileNotFoundError:
-        return [] # return empty list and leave function if it doesnt exist
-    except PermissionError:
-        return None # catches error and leaves function, key entry needs admin
+        return None # return None if the network folder doesnt exist
     
     wifiList = []
     with folder: # closes folder by itself when block ends
@@ -248,14 +246,20 @@ def main():
                 print(f"{"":-^40}")
 
         elif UserInput == 4:
-            # catch RunWifi list
-            RunWifi_list = RunWifi()
-            if RunWifi_list is None: # check if user is running as admin
+            # check if user is running SANScan as Admin
+            if not ctypes.windll.shell32.IsUserAnAdmin():
                 print(f"{"":-^40}")
                 print(f"{"Run Program as Admin.":^40}")
+                print(f"{"":-^40}")
+                continue    
+            # catch RunWifi list           
+            RunWifi_list = RunWifi()
+            if RunWifi_list is None: # check if network profile exists, if not its possibly been deleted, or never connected to a network
+                print(f"{"":-^40}")
+                print(f"{"Network profiles do not exist.":^40}")
             elif RunWifi_list == []: # check if user has any networks in the list
                 print(f"{"":-^40}")
-                print(f"{"No Networks Found.":^40}")
+                print(f"{"Network folder exists, but it is empty, network profiles possibly have been deleted, or no network was ever joined.":^40}")
             else:
                 for network in RunWifi_list: # loop through each network dict, one at a time
                     print(f"{"":-^40}")
