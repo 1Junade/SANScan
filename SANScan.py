@@ -4,19 +4,43 @@ import shutil # get terminal width for textwrap
 import ctypes # call windows functions, calling admin
 import sys # python info used to relaunch as admin
 
+def PrintHeader(title):
+    """Prints a header box with the title inside.
+    Hands back nothing, it just prints."""
+
+    print(f"\n{"=" * 40}")
+    print(f" {title}")
+    print(f"{"=" * 40}")
+
+def PrintFooter(count):
+    """Prints a line and how many entries were found.
+    Hands back nothing, it just prints."""
+
+    print(f"{"-" * 40}")
+    # say entry for 1, entries for anything else
+    if count == 1:
+        print(f" {count} entry found")
+    else:
+        print(f" {count} entries found")
+
+def PrintMessage(message):
+    """Prints a short message under a header, like not found or empty.
+    Hands back nothing, it just prints."""
+
+    print(f" {message}")
+    print(f"{"-" * 40}")
+
 def ShowMenu():
     """Prints the menu so the user can pick an artifact to run.
     Hands back nothing, it just prints."""
-    
-    print(f"\n{"":-^40}")
-    print(f"{"Menu":^40}")
-    print(f"{"":-^40}")
-    print("1. Run MRU")
-    print("2. Run TypedPaths")
-    print("3. Run Keys")
-    print("4. Run Wifi")
-    print("0. Quit")
-    print(f"{"":-^40}")
+
+    PrintHeader("SANScan Menu")
+    print("  1. Run MRU")
+    print("  2. Typed Paths")
+    print("  3. Run Keys")
+    print("  4. Wifi")
+    print("  0. Quit")
+    print(f"{"-" * 40}")
 
 def GetValue(netFolder, valueName):
     """Grabs one value from a network folder by its name.
@@ -134,7 +158,7 @@ def RunWifi():
 
 def main():
     """Starts SANScan. Asks for admin with a popup, then runs the menu loop until the user quits."""
-    
+
     if not ctypes.windll.shell32.IsUserAnAdmin():
 
         # check if user is running as admin, if not relaunch with admin popup, result > 32 means user ran as admin
@@ -144,68 +168,51 @@ def main():
         else:
             print("SANScan isn't running as admin and Wi-Fi scan won't work.")
 
-    while True:    
+    while True:
 
-        ShowMenu() # Show menu on each loop
+        ShowMenu() # show menu on each loop
         try:
 
             # take user input from the menu
             UserInput = int (input("\nEnter a menu number: "))
-            print()
         except ValueError:
-            print(f"{"":-^40}")
-            print("Enter a valid menu number.")
-            print(f"{"":-^40}")
+            print(" Enter a valid menu number.")
             continue
         except KeyboardInterrupt: # Ctrl+C quits program without an error
-            break 
+            break
 
         if UserInput == 0:
             # user quits and leaves program
-            print(f"{"":-^40}")
-            print(f"{"Goodbye!"}")
-            print(f"{"":-^40}")
+            print("\n Goodbye!")
             break
 
         elif UserInput == 1:
-            MRUdict, MRUorder = RunMRU() 
+            MRUdict, MRUorder = RunMRU()
+            PrintHeader("RunMRU (newest first)")
             # check if MRUdict is empty or not found
             if MRUdict is None:
-                print(f"{"":-^40}")
-                print(f"{"RunMRU does not exist.":^40}")
-                print(f"{"":-^40}")
+                PrintMessage("RunMRU does not exist.")
             elif MRUdict == {}:
-                print(f"{"":-^40}")
-                print(f"{"RunMRU exists but is empty, possibly been cleared, or has not been used.":^40}")
-                print(f"{"":-^40}")
+                PrintMessage("RunMRU exists but is empty, possibly been cleared, or has not been used.")
             else:
-                print(f"{"":-^40}")
-                print(f"ORDER: {MRUorder:^25}")
-                print(f"{"":-^40}")
-                # Loops for each letter in the MRUorder, newest first
-                for nextLetter in MRUorder:
+                # loops for each letter in the MRUorder, newest first, num counts the list
+                for num, nextLetter in enumerate(MRUorder, start=1):
                     # checks whether a letter is really in the dict, or been deleted / missing
                     if nextLetter in MRUdict:
-                        print(f"{MRUdict[nextLetter]:^40}")
+                        print(f"  {num}. [{nextLetter}] {MRUdict[nextLetter]}")
                     else:
-                        print(f"Letter: {nextLetter} is Missing")
-                print(f"{"":-^40}")
-                print(f"{" Run MRU Done":^40}")
-                print(f"{"":-^40}")
+                        print(f"  {num}. [{nextLetter}] missing, possibly deleted")
+                PrintFooter(len(MRUdict))
 
         elif UserInput == 2:
             # catch RunTypedPaths
             TypedPaths_dict = RunTypedPaths()
+            PrintHeader("Typed Paths (newest first)")
             if TypedPaths_dict is None: # catch if TypedPaths doesnt exist at all
-                print(f"{"":-^40}")
-                print(f"{"TypedPaths does not exist.":^40}")
-                print(f"{"":-^40}")
+                PrintMessage("TypedPaths does not exist.")
             elif TypedPaths_dict == {}: # check if TypedPaths_dict exists but is empty
-                print(f"{"":-^40}")
-                print(f"{"TypedPaths exists but is empty, possibly been cleared or has not been used.":^40}")
-                print(f"{"":-^40}")
+                PrintMessage("TypedPaths exists but is empty, possibly been cleared or has not been used.")
             else:
-                print(f"{"":-^40}")
                 highest = 0  # biggest url number so far, so missing ones still get flagged
                 for name in TypedPaths_dict:
                     if name.startswith("url") and name[3:].isdigit(): # only url + number names, skips trash so int doesnt crash
@@ -216,60 +223,48 @@ def main():
                     urlName = f"url{num}"
                     # checks whether a url is in the dict, or has been deleted / missing
                     if urlName in TypedPaths_dict:
-                        print(f"{TypedPaths_dict[urlName]:^40}")
+                        print(f"  {num}. {TypedPaths_dict[urlName]}")
                     else:
-                        print(f"{urlName} is missing.")
-                print(f"{"":-^40}")
-                print(f"{"TypedPaths Done":^40}")
-                print(f"{"":-^40}")
+                        print(f"  {num}. missing, possibly deleted")
+                PrintFooter(len(TypedPaths_dict))
 
         elif UserInput == 3:
             # catch Runkeys_Path_dict from RunKeys()
             Runkeys_Path_dict = RunKeys()
+            PrintHeader("Run Keys (start at login)")
             if Runkeys_Path_dict is None: # check if Runkeys exists
-                print(f"{"":-^40}")
-                print(f"{"Run keys does not exist.":^40}")
-                print(f"{"":-^40}")
+                PrintMessage("Run keys does not exist.")
             elif Runkeys_Path_dict == {}: # check whether Runkeys path exists but is empty
-                print(f"{"":-^40}")
-                print(f"{"Run keys exists but is empty, possibly has no start up applications.":^40}")
-                print(f"{"":-^40}")
+                PrintMessage("Run keys exists but is empty, possibly has no start up applications.")
             else:
+                width = shutil.get_terminal_size().columns # get how wide the terminal is
                 # loop through each startup app and its path
                 for appName in Runkeys_Path_dict:
-                    print(f"{"":-^40}")
-                    print(f"{appName:^40}") # print app name
-                    width = shutil.get_terminal_size().columns # get how wide the terminal is
-                    print(textwrap.fill(str(Runkeys_Path_dict[appName]), width=width)) # print app name path
-                print(f"{"":-^40}")
-                print(f"{"Run Keys Done":^40}")
-                print(f"{"":-^40}")
+                    print(f"  {appName}") # print app name
+                    # print app path under its name, wrapped and indented to fit the terminal
+                    print(textwrap.fill(Runkeys_Path_dict[appName], width=width, initial_indent="    ", subsequent_indent="    "))
+                PrintFooter(len(Runkeys_Path_dict))
 
         elif UserInput == 4:
+            PrintHeader("Wifi (saved networks)")
             # check if user is running SANScan as Admin
             if not ctypes.windll.shell32.IsUserAnAdmin():
-                print(f"{"":-^40}")
-                print(f"{"Run Program as Admin.":^40}")
-                print(f"{"":-^40}")
-                continue    
-            # catch RunWifi list           
+                PrintMessage("Run Program as Admin.")
+                continue
+            # catch RunWifi list
             RunWifi_list = RunWifi()
             if RunWifi_list is None: # check if network profile exists, if not its possibly been deleted, or never connected to a network
-                print(f"{"":-^40}")
-                print(f"{"Network profiles do not exist.":^40}")
+                PrintMessage("Network profiles do not exist.")
             elif RunWifi_list == []: # check if user has any networks in the list
-                print(f"{"":-^40}")
-                print(f"{"Network folder exists, but it is empty, network profiles possibly have been deleted, or no network was ever joined.":^40}")
+                PrintMessage("Network folder exists, but it is empty, network profiles possibly have been deleted, or no network was ever joined.")
             else:
-                for network in RunWifi_list: # loop through each network dict, one at a time
-                    print(f"{"":-^40}")
-                    print(network["Name"]) # open this networks Name box and print it
-            print(f"{"":-^40}")
+                # loop through each network dict, num counts the list
+                for num, network in enumerate(RunWifi_list, start=1):
+                    print(f"  {num}. {network["Name"]}") # open this networks Name box and print it
+                PrintFooter(len(RunWifi_list))
         else:
             # user enters invalid number value
-            print(f"{"":-^40}")
-            print("Number must be 0-4")
-            print(f"{"":-^40}")
+            print(" Number must be 0-4")
 
 # run the program
 if __name__ == "__main__":
