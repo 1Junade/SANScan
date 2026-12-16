@@ -209,13 +209,18 @@ def main():
             elif MRUdict == {}:
                 PrintMessage("RunMRU exists but is empty, possibly been cleared, or has not been used.")
             else:
-                # loops for each letter in the MRUorder, newest first, num counts the list
-                for num, nextLetter in enumerate(MRUorder, start=1):
-                    # checks whether a letter is really in the dict, or been deleted / missing
-                    if nextLetter in MRUdict:
+                if MRUorder == "": # check if MRUList exists
+                    print(" MRUList is missing so the real order is Unknown.")
+                    for num, nextLetter in enumerate(MRUdict, start=1): # Loop through the MRUdict it whatever order the registry handed it
                         print(f"  {num}. [{nextLetter}] {MRUdict[nextLetter]}")
-                    else:
-                        print(f"  {num}. [{nextLetter}] missing, possibly deleted")
+                else: # loop normally if MRUList exists
+                    # loops for each letter in the MRUorder, newest first, num counts the list
+                    for num, nextLetter in enumerate(MRUorder, start=1):
+                        # checks whether a letter is really in the dict, or been deleted / missing
+                        if nextLetter in MRUdict:
+                            print(f"  {num}. [{nextLetter}] {MRUdict[nextLetter]}")
+                        else:
+                            print(f"  {num}. [{nextLetter}] missing, possibly deleted")
                 PrintFooter(len(MRUdict))
 
         elif UserInput == 2:
