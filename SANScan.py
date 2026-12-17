@@ -9,15 +9,15 @@ def PrintHeader(title):
     """Prints a header box with the title inside.
     Hands back nothing, it just prints."""
 
-    print(f"\n{"=" * 40}")
+    print(f"\n{'=' * 40}")
     print(f" {title}")
-    print(f"{"=" * 40}")
+    print(f"{'=' * 40}")
 
 def PrintFooter(count):
     """Prints a line and how many entries were found.
     Hands back nothing, it just prints."""
 
-    print(f"{"-" * 40}")
+    print(f"{'-' * 40}")
     # say entry for 1, entries for anything else
     if count == 1:
         print(f" {count} entry found")
@@ -29,7 +29,7 @@ def PrintMessage(message):
     Hands back nothing, it just prints."""
 
     print(f" {message}")
-    print(f"{"-" * 40}")
+    print(f"{'-' * 40}")
 
 def ShowMenu():
     """Prints the menu so the user can pick an artifact to run.
@@ -41,7 +41,7 @@ def ShowMenu():
     print("  3. Run Keys")
     print("  4. Wifi")
     print("  0. Quit")
-    print(f"{"-" * 40}")
+    print(f"{'-' * 40}")
 
 def GetValue(netFolder, valueName):
     """Grabs one value from a network folder by its name.
@@ -283,7 +283,7 @@ def main():
             else:
                 # loop through each network dict, num counts the list
                 for num, network in enumerate(RunWifi_list, start=1):
-                    print(f"  {num}. {network["Name"]}") # open this networks Name box and print it
+                    print(f"  {num}. {network['Name']}") # open this networks Name box and print
                 PrintFooter(len(RunWifi_list))
         else:
             # user enters invalid number value
