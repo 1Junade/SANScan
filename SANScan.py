@@ -116,16 +116,17 @@ def RunTypedPaths():
             TypedPath_dict[Name] = Path # add name and path to dict
     return TypedPath_dict, KTime # hand back new TypedPath_dict and KTime
 
-def RunKeys():
-    """Reads the Run key from the registry, the programs that start when the user logs in.
+def RunKeys(hive, path):
+    """Reads one Run or RunOnce key from the registry, the programs that start when a user logs in.
+    hive and path come from main, so one function can read any of the 4 keys.
     Hands back RunPath_dict (app name to full path) and KTime (when the key was last written).
-    Hands back None and None if the Run key does not exist."""
+    Hands back None and None if the key does not exist."""
 
-    # check if Run exists
+    # check if the key exists
     try:
-        folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run")
+        folder = winreg.OpenKey(hive, path) # open whichever key main handed in
     except FileNotFoundError:
-        return None, None # return None and leave function if RunKeys does not exist
+        return None, None # return None and leave function if the key does not exist
     RunPath_dict = {}
     with folder: # open folder and automatically close when done
         KTime = KeyTime(folder) # get the last written time of the folder
@@ -250,23 +251,31 @@ def main():
                 PrintFooter(len(TypedPaths_dict))
 
         elif UserInput == 3:
-            # catch Runkeys_Path_dict from RunKeys()
-            Runkeys_Path_dict, KTime = RunKeys()
-            PrintHeader("Run Keys (start at login)")
-            if KTime is not None: # if key time is not none, happens when RunKeys does exist
-                print(f" Last written: {KTime}")
-            if Runkeys_Path_dict is None: # check if Runkeys exists
-                PrintMessage("Run keys does not exist.")
-            elif Runkeys_Path_dict == {}: # check whether Runkeys path exists but is empty
-                PrintMessage("Run keys exists but is empty, possibly has no start up applications.")
-            else:
-                width = shutil.get_terminal_size().columns # get how wide the terminal is
-                # loop through each startup app and its path
-                for appName in Runkeys_Path_dict:
-                    print(f"  {appName}") # print app name
-                    # print app path under its name, wrapped and indented to fit the terminal
-                    print(textwrap.fill(Runkeys_Path_dict[appName], width=width, initial_indent="    ", subsequent_indent="    "))
-                PrintFooter(len(Runkeys_Path_dict))
+            # each key, which hive, and the path inside it
+            RunKeyList = [
+                ("HKCU Run", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run"),
+                ("HKLM Run", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+                ("HKCU RunOnce", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\RunOnce"),
+                ("HKLM RunOnce", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce"),
+            ]
+            for label, hive, path in RunKeyList: # loop through each key
+                # catch Runkeys_Path_dict from RunKeys()
+                Runkeys_Path_dict, KTime = RunKeys(hive, path)
+                PrintHeader(label)
+                if KTime is not None: # if key time is not none, happens when RunKeys does exist
+                    print(f" Last written: {KTime}")
+                if Runkeys_Path_dict is None: # check if Runkeys exists
+                    PrintMessage(f"{label} does not exist.")
+                elif Runkeys_Path_dict == {}: # check whether Runkeys path exists but is empty
+                    PrintMessage(f"{label} exists but is empty, possibly has no start up applications.")
+                else:
+                    width = shutil.get_terminal_size().columns # get how wide the terminal is
+                    # loop through each startup app and its path
+                    for appName in Runkeys_Path_dict:
+                        print(f"  {appName}") # print app name
+                        # print app path under its name, wrapped and indented to fit the terminal
+                        print(textwrap.fill(Runkeys_Path_dict[appName], width=width, initial_indent="    ", subsequent_indent="    "))
+                    PrintFooter(len(Runkeys_Path_dict))
 
         elif UserInput == 4:
             PrintHeader("Wifi (saved networks)")
