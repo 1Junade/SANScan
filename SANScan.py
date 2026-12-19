@@ -4,6 +4,8 @@ import shutil # get terminal width for textwrap
 import ctypes # call windows functions, calling admin
 import sys # python info used to relaunch as admin
 import csv # csv format conversion
+import socket # get the computer name
+import getpass # get the logged in username
 from datetime import datetime, timedelta, timezone # turn registry time into a real date
 
 def PrintHeader(title):
@@ -34,14 +36,18 @@ def PrintMessage(message):
     
 def ExportCSV(rows):
     """Saves rows to a CSV file named with the date and time, so every export gets its own file.
-    Each row is a list: Artifact, Key, Name, Value, Last Written.
+    Starts with Host, User, and Run Time, then each row is a list: Artifact, Key, Name, Value, Last Written.
     Hands back fileName so main can tell the user where it saved."""
     
     # date and time so every export gets its own file
     fileName = f"SANScan_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
     with open(fileName, "w", newline="", encoding="utf-8") as file: # open and write as csv
         writer = csv.writer(file)
-        writer.writerow(["Artifact", "Key", "Name", "Value", "Last Written"]) # csv headers 
+        writer.writerow(["Host", socket.gethostname()]) # the PC name, like DESKTOP-2U4UIMO
+        writer.writerow(["User", getpass.getuser()]) # the Windows users username
+        writer.writerow(["Run Time", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")]) # right now in UTC, same format as KeyTime
+        writer.writerow([]) # blank row between run info and data
+        writer.writerow(["Artifact", "Key", "Name", "Value", "Last Written"]) # csv headers
         for row in rows: # write each row to the csv
             writer.writerow(row)
     return fileName
@@ -347,7 +353,7 @@ def main():
                 print(" Not running as admin, Wifi skipped.")
             fileName = ExportCSV(rows) # export csv and catch it
             print(f" Saved {len(rows)} rows to {fileName}.")
-         
+
         else:
             # user enters invalid number value
             print(" Number must be 0-5")
