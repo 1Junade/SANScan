@@ -66,7 +66,7 @@ def ShowMenu():
     print("  1. Run MRU")
     print("  2. Typed Paths")
     print("  3. Run Keys")
-    print("  4. Wifi")
+    print("  4. Saved Networks")
     print("  5. Export to CSV")
     print("  0. Quit")
     print(f"{'-' * 40}")
@@ -78,8 +78,8 @@ def GetValue(netFolder, valueName):
     try: 
         data, valType = winreg.QueryValueEx(netFolder, valueName)
         return data  # hand back just the data
-    except FileNotFoundError:
-        return None # no file means value doesnt exist in this network folder
+    except OSError:  # catch if the value is missing, like ProfileName
+        return None # value is missing or could not be read
 
 def KeyTime(folder):
     """Turns a key's last written time into a readable UTC date.
@@ -190,7 +190,7 @@ def RunWifi():
                     netName = GetValue(netFolder, "ProfileName")
             except OSError:
                 netName = "Can't Read" # this network failed, keep going with the rest
-            if netName is None: # check if a network profile name is missing
+            if not netName: # check if a network profile name is missing
                 netName = "No Name Found."
             netInfo = {} # new dict for this network
             netInfo["Name"] = netName # save the name of the network
@@ -207,7 +207,7 @@ def main():
         if result > 32:
             sys.exit() # close the non admin copy
         else: 
-            print("SANScan isn't running as admin and Wi-Fi scan won't work.")
+            print("SANScan isn't running as admin and Saved Networks scan will not work.")
     # each key, which hive, and the path inside it
     # programs are set up in 4 different spots, so now it checks all 4 places programs live
     RunKeyList = [
@@ -315,7 +315,7 @@ def main():
                     PrintFooter(len(Runkeys_Path_dict))
 
         elif UserInput == 4:
-            PrintHeader("Wifi (saved networks)")
+            PrintHeader("Saved Networks")
             # check if user is running SANScan as Admin
             if not ctypes.windll.shell32.IsUserAnAdmin():
                 PrintMessage("Run Program as Admin.")
@@ -356,12 +356,12 @@ def main():
             if ctypes.windll.shell32.IsUserAnAdmin():
                 # catch RunWifi
                 RunWifi_list = RunWifi()
-                # check, loop, and append Wifi rows
+                # check, loop, and append saved networks rows
                 if RunWifi_list: # true only if it exists and is not empty
                     for network in RunWifi_list:
-                        rows.append(["Wifi", "HKLM NetworkList Profiles", network["Name"], "", ""])
-            else: # tell user wifi was skipped if they arent running as Admin
-                print(" Not running as admin, Wifi skipped.")
+                        rows.append(["Saved Networks", "HKLM NetworkList Profiles", network["Name"], "", ""])
+            else: # tell user saved networks was skipped if they arent running as Admin
+                print(" Not running as admin, Saved Networks skipped.")
             fileName = ExportCSV(rows) # export csv and catch it
             print(f" Saved {len(rows)} rows to {fileName}.")
             fileHashValue = HashFile(fileName) # SHA-256 hash the file to prove integrity
