@@ -154,7 +154,7 @@ def RunTypedPaths():
 
 def RunKeys(hive, path):
     """Reads one Run or RunOnce key from the registry, the programs that start when a user logs in.
-    hive and path come from main, so one function can read any of the 4 keys.
+    hive and path come from main, so one function can read any of the 6 keys.
     Hands back RunPath_dict (app name to full path) and KTime (when the key was last written).
     Hands back None and None if the key does not exist."""
 
@@ -217,7 +217,7 @@ def main():
         else: 
             print("SANScan isn't running as admin and Saved Networks scan will not work.")
     # each key, which hive, and the path inside it
-    # programs are set up in 4 different spots, so now it checks all 4 places programs live
+    # programs are set up in 6 different spots, so now it checks all 6 places programs live
     RunKeyList = [
         # run starts a program every time a user logs in just for your account
         ("HKCU Run", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run"),
@@ -227,6 +227,10 @@ def main():
         ("HKCU RunOnce", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\RunOnce"),
         # runs a program one time at the next login for every user, then deletes itself
         ("HKLM RunOnce", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce"),
+        # same as HKLM Run, but where 32 bit programs set themselves to start for every user
+        ("HKLM Run (32 bit)", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run"),
+        # same as HKLM RunOnce, but for 32 bit programs, runs once then deletes itself
+        ("HKLM RunOnce (32 bit)", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\RunOnce"),
     ]
         
     while True:
