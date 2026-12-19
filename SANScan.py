@@ -1,8 +1,14 @@
+import sys # python info, used for the windows check and admin relaunch
+# check if user is running the program on Windows, if not exit safely
+if sys.platform != "win32":
+    print("\n SANScan only runs on Windows, exiting.")
+    print(" Bye.")
+    sys.exit(1) # exit the program with an error
+
 import winreg # read windows registry
 import textwrap # text wrap long text to fit terminal
 import shutil # get terminal width for textwrap
 import ctypes # call windows functions, calling admin
-import sys # python info used to relaunch as admin
 import csv # csv format conversion
 import socket # get the computer name
 import getpass # get the logged in username
@@ -86,6 +92,8 @@ def KeyTime(folder):
     Hands back the date as a string."""
 
     rawTime = winreg.QueryInfoKey(folder)[2] # 100 nanosecond ticks since Jan 1 1601
+    if rawTime == 0:  # check if rawTime is equal to 0 to catch tampering or errors
+        return "Unknown"
     realTime = datetime(1601, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=rawTime // 10) # convert to microseconds and add to Jan 1 1601
     return realTime.strftime("%Y-%m-%d %H:%M:%S UTC")
     
@@ -231,12 +239,13 @@ def main():
         except ValueError:
             print(" Enter a valid menu number.")
             continue
-        except KeyboardInterrupt: # Ctrl+C quits program without an error
+        except (KeyboardInterrupt, EOFError): # Ctrl+C quits program without an error, and so does Ctrl+Z
             break
 
         if UserInput == 0:
             # user quits and leaves program
-            print("\n Goodbye!")
+            print("\n Quitting SANScan...")
+            print(" Bye.")
             break
 
         elif UserInput == 1:
