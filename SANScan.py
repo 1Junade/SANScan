@@ -3,12 +3,13 @@ import textwrap # text wrap long text to fit terminal
 import shutil # get terminal width for textwrap
 import ctypes # call windows functions, calling admin
 import sys # python info used to relaunch as admin
+import csv # csv format conversion
 from datetime import datetime, timedelta, timezone # turn registry time into a real date
 
 def PrintHeader(title):
     """Prints a header box with the title inside.
     Hands back nothing, it just prints."""
-
+    
     print(f"\n{'=' * 40}")
     print(f" {title}")
     print(f"{'=' * 40}")
@@ -16,7 +17,7 @@ def PrintHeader(title):
 def PrintFooter(count):
     """Prints a line and how many entries were found.
     Hands back nothing, it just prints."""
-
+    
     print(f"{'-' * 40}")
     # say entry for 1, entries for anything else
     if count == 1:
@@ -27,19 +28,33 @@ def PrintFooter(count):
 def PrintMessage(message):
     """Prints a short message under a header, like not found or empty.
     Hands back nothing, it just prints."""
-
+    
     print(f" {message}")
     print(f"{'-' * 40}")
+    
+def ExportCSV(rows):
+    """Saves rows to a CSV file named with the date and time, so every export gets its own file.
+    Each row is a list: Artifact, Key, Name, Value, Last Written.
+    Hands back fileName so main can tell the user where it saved."""
+    
+    # date and time so every export gets its own file
+    fileName = f"SANScan_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    with open(fileName, "w", newline="", encoding="utf-8") as file: # open and write as csv
+        writer = csv.writer(file)
+        writer.writerow(["Artifact", "Key", "Name", "Value", "Last Written"]) # csv headers 
+        for row in rows: # write each row to the csv
+            writer.writerow(row)
+    return fileName
 
 def ShowMenu():
     """Prints the menu so the user can pick an artifact to run.
     Hands back nothing, it just prints."""
-
     PrintHeader("SANScan Menu")
     print("  1. Run MRU")
     print("  2. Typed Paths")
     print("  3. Run Keys")
     print("  4. Wifi")
+    print("  5. Export to CSV")
     print("  0. Quit")
     print(f"{'-' * 40}")
 
@@ -178,11 +193,23 @@ def main():
         result = ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, f'"{__file__}"', None, 1)
         if result > 32:
             sys.exit() # close the non admin copy
-        else:
+        else: 
             print("SANScan isn't running as admin and Wi-Fi scan won't work.")
-
+    # each key, which hive, and the path inside it
+    # programs are set up in 4 different spots, so now it checks all 4 places programs live
+    RunKeyList = [
+        # run starts a program every time a user logs in just for your account
+        ("HKCU Run", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run"),
+        # run starts a program for every user who logs in, every account
+        ("HKLM Run", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+        # runs a program one time at your next login, then deletes itself, just for your account
+        ("HKCU RunOnce", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\RunOnce"),
+        # runs a program one time at the next login for every user, then deletes itself
+        ("HKLM RunOnce", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce"),
+    ]
+        
     while True:
-
+        
         ShowMenu() # show menu on each loop
         try:
 
@@ -251,18 +278,6 @@ def main():
                 PrintFooter(len(TypedPaths_dict))
 
         elif UserInput == 3:
-            # each key, which hive, and the path inside it
-            # programs are set up in 4 different spots, so now it checks all 4 places programs live
-            RunKeyList = [
-                # run starts a program every time a user logs in just for your account
-                ("HKCU Run", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run"),
-                # run starts a program for every user who logs in, every account
-                ("HKLM Run", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
-                # runs a program one time at your next login, then deletes itself, just for your account
-                ("HKCU RunOnce", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\RunOnce"),
-                # runs a program one time at the next login for every user, then deletes itself
-                ("HKLM RunOnce", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce"),
-            ]
             for label, hive, path in RunKeyList: # loop through each key
                 # catch Runkeys_Path_dict from RunKeys()
                 Runkeys_Path_dict, KTime = RunKeys(hive, path)
@@ -299,9 +314,43 @@ def main():
                 for num, network in enumerate(RunWifi_list, start=1):
                     print(f"  {num}. {network['Name']}") # open this networks Name box and print
                 PrintFooter(len(RunWifi_list))
+                
+        elif UserInput == 5:
+            # csv export option
+            rows = []
+            # check, loop, and append RunMRU row
+            MRUdict, MRUorder, KTime = RunMRU()
+            if MRUdict: # true only if it exists and is not empty
+                for letter in MRUdict: # loop through dict and append each row
+                    rows.append(["RunMRU", "HKCU RunMRU", letter, MRUdict[letter], KTime])
+            # check, loop, and append TypedPaths row       
+            TypedPaths_dict, KTime = RunTypedPaths()
+            if TypedPaths_dict: # true only if it exists and is not empty
+                for name, path in TypedPaths_dict.items(): # loop through dict and append each row
+                    rows.append(["TypedPaths", "HKCU TypedPaths", name, path, KTime])
+            # check, loop, and append Run Keys rows
+            for label, hive, path in RunKeyList: # loop through each key
+                # catch Runkeys_Path_dict from RunKeys()
+                Runkeys_Path_dict, KTime = RunKeys(hive, path)
+                if Runkeys_Path_dict: # true only if it exists and is not empty
+                    for appName, fullPath in Runkeys_Path_dict.items():
+                        rows.append(["Run Key", label, appName, fullPath, KTime])
+            # check if user is running Admin before exporting
+            if ctypes.windll.shell32.IsUserAnAdmin():
+                # catch RunWifi
+                RunWifi_list = RunWifi()
+                # check, loop, and append Wifi rows
+                if RunWifi_list: # true only if it exists and is not empty
+                    for network in RunWifi_list:
+                        rows.append(["Wifi", "HKLM NetworkList Profiles", network["Name"], "", ""])
+            else: # tell user wifi was skipped if they arent running as Admin
+                print(" Not running as admin, Wifi skipped.")
+            fileName = ExportCSV(rows) # export csv and catch it
+            print(f" Saved {len(rows)} rows to {fileName}.")
+         
         else:
             # user enters invalid number value
-            print(" Number must be 0-4")
+            print(" Number must be 0-5")
 
 # run the program
 if __name__ == "__main__":
