@@ -241,7 +241,7 @@ def main():
 
         elif UserInput == 1:
             MRUdict, MRUorder, KTime = RunMRU()
-            PrintHeader("RunMRU (newest first)")
+            PrintHeader("RunMRU")
             if KTime is not None: # if key time is not none, happens when RunMRU does exist
                 print(f" Last written: {KTime}")
             # check if MRUdict is empty or not found
@@ -255,13 +255,17 @@ def main():
                     for num, nextLetter in enumerate(MRUdict, start=1): # Loop through the MRUdict it whatever order the registry handed it
                         print(f"  {num}. [{nextLetter}] {MRUdict[nextLetter]}")
                 else: # loop normally if MRUList exists
+                    print(" Newest first.")
                     # loops for each letter in the MRUorder, newest first, num counts the list
                     for num, nextLetter in enumerate(MRUorder, start=1):
                         # checks whether a letter is really in the dict, or been deleted / missing
                         if nextLetter in MRUdict:
                             print(f"  {num}. [{nextLetter}] {MRUdict[nextLetter]}")
                         else:
-                            print(f"  {num}. [{nextLetter}] missing, possibly deleted")
+                            print(f"  {num}. [{nextLetter}] missing, possibly deleted.")
+                    for letter in MRUdict: # loop through the MRUdict to find any letters not in MRUList
+                        if letter not in MRUorder: 
+                            print(f"  [{letter}] {MRUdict[letter]} not in MRUList, order unknown.")
                 PrintFooter(len(MRUdict))
 
         elif UserInput == 2:
