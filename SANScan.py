@@ -6,6 +6,7 @@ import sys # python info used to relaunch as admin
 import csv # csv format conversion
 import socket # get the computer name
 import getpass # get the logged in username
+import hashlib # make a SHA-256 fingerprint of the csv export
 from datetime import datetime, timedelta, timezone # turn registry time into a real date
 
 def PrintHeader(title):
@@ -39,8 +40,7 @@ def ExportCSV(rows):
     Starts with Host, User, and Run Time, then each row is a list: Artifact, Key, Name, Value, Last Written.
     Hands back fileName so main can tell the user where it saved."""
     
-    # date and time so every export gets its own file
-    fileName = f"SANScan_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    fileName = f"SANScan_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"  # date and time so every export gets its own file
     with open(fileName, "w", newline="", encoding="utf-8") as file: # open and write as csv
         writer = csv.writer(file)
         writer.writerow(["Host", socket.gethostname()]) # the PC name, like DESKTOP-2U4UIMO
@@ -51,6 +51,13 @@ def ExportCSV(rows):
         for row in rows: # write each row to the csv
             writer.writerow(row)
     return fileName
+
+def HashFile(fileName):
+    """Makes a SHA-256 hash of a file so you can prove later it was not changed.
+    Hands back the hash as a 64 character string."""
+
+    with open(fileName, "rb") as file: # rb means read the raw bytes
+        return hashlib.sha256(file.read()).hexdigest()
 
 def ShowMenu():
     """Prints the menu so the user can pick an artifact to run.
@@ -353,6 +360,8 @@ def main():
                 print(" Not running as admin, Wifi skipped.")
             fileName = ExportCSV(rows) # export csv and catch it
             print(f" Saved {len(rows)} rows to {fileName}.")
+            fileHashValue = HashFile(fileName) # SHA-256 hash the file to prove integrity
+            print(f" SHA-256: {fileHashValue}") # print hash
 
         else:
             # user enters invalid number value
