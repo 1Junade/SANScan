@@ -252,10 +252,15 @@ def main():
 
         elif UserInput == 3:
             # each key, which hive, and the path inside it
+            # programs are set up in 4 different spots, so now it checks all 4 places programs live
             RunKeyList = [
+                # run starts a program every time a user logs in just for your account
                 ("HKCU Run", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run"),
+                # run starts a program for every user who logs in, every account
                 ("HKLM Run", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run"),
+                # runs a program one time at your next login, then deletes itself, just for your account
                 ("HKCU RunOnce", winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\RunOnce"),
+                # runs a program one time at the next login for every user, then deletes itself
                 ("HKLM RunOnce", winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce"),
             ]
             for label, hive, path in RunKeyList: # loop through each key
