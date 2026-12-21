@@ -22,6 +22,7 @@ Saved Networks reads the network profiles Windows saves for every network the PC
 
 Every artifact shows when its key was last written in UTC format.
 
+
 ## How to run
 
 Open a terminal in the SANScan folder and run the command below:
@@ -31,6 +32,8 @@ python SANScan.py
 When it starts, a menu will pop up, type the menu number you want to run. Type 0 to quit.
 
 Saved Networks reads the network profiles, which is a part of the registry that needs admin. So, when you start SANScan, it will ask to run as admin with a popup, click Yes, and it will open in a new elevated admin window. If you don't run the scanner with elevated permissions, the program will still run, but Saved Networks scan will not work.
+
+![SANScan running](images/run_keys.png)
 
 | Artifact | Registry path | What it shows |
 |---|---|---|
