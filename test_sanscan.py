@@ -8,13 +8,19 @@ class TestKeyTime(unittest.TestCase):
         with patch("SANScan.winreg.QueryInfoKey") as fakeInfo:
             fakeInfo.return_value = (0, 0, 0)
             self.assertEqual(SANScan.KeyTime("anything"), "Unknown")
-            
+
 class TestRunKeys(unittest.TestCase):
     def test_missing_run_key_is_none(self):
         # fake OpenKey to act like key does not exist
         with patch("SANScan.winreg.OpenKey") as fakeOpen:
             fakeOpen.side_effect = FileNotFoundError
             self.assertEqual(SANScan.RunKeys("random", "meow"), (None, None))
-            
+
+    def test_empty_run_key_is_empty_dict(self):
+        # fake empty key, opens fine with 0 values
+        with patch("SANScan.winreg.OpenKey"), patch("SANScan.winreg.QueryInfoKey") as fakeInfo:
+            fakeInfo.return_value = (0, 0, 0) # set fake values to 0
+            self.assertEqual(SANScan.RunKeys("fake", "fake"), ({}, "Unknown"))
+
 if __name__ == "__main__":
     unittest.main()
