@@ -22,5 +22,13 @@ class TestRunKeys(unittest.TestCase):
             fakeInfo.return_value = (0, 0, 0) # set fake values to 0
             self.assertEqual(SANScan.RunKeys("fake", "fake"), ({}, "Unknown"))
 
+class TestRunMRU(unittest.TestCase):
+    def test_mru_strips_slash_one(self):
+        # fake a RunMRU key with one entry that ends in \1
+        with patch("SANScan.winreg.OpenKey"), patch("SANScan.winreg.QueryInfoKey") as fakeInfo, patch("SANScan.winreg.EnumValue") as fakeEnum:
+            fakeInfo.return_value = (0, 1, 0) # 1 value 0 time
+            fakeEnum.return_value = ("a", r"cmd\1", 1) # letter, what was typed, type
+            self.assertEqual(SANScan.RunMRU(), ({"a": "cmd"}, "", "Unknown"))
+            
 if __name__ == "__main__":
     unittest.main()
