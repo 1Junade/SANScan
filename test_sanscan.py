@@ -9,6 +9,12 @@ class TestKeyTime(unittest.TestCase):
             fakeInfo.return_value = (0, 0, 0)
             self.assertEqual(SANScan.KeyTime("anything"), "Unknown")
 
+    def test_keytime_real_date(self):
+        # fake a real FILETIME, ticks since Jan 1 1601
+        with patch("SANScan.winreg.QueryInfoKey") as fakeInfo:
+            fakeInfo.return_value = (0, 0, 134419286730000000)
+            self.assertEqual(SANScan.KeyTime("anything"), "2026-12-16 21:04:33 UTC")
+
 class TestRunKeys(unittest.TestCase):
     def test_missing_run_key_is_none(self):
         # fake OpenKey to act like key does not exist
@@ -21,7 +27,7 @@ class TestRunKeys(unittest.TestCase):
         with patch("SANScan.winreg.OpenKey"), patch("SANScan.winreg.QueryInfoKey") as fakeInfo:
             fakeInfo.return_value = (0, 0, 0) # set fake values to 0
             self.assertEqual(SANScan.RunKeys("fake", "fake"), ({}, "Unknown"))
-    
+
     def test_non_text_value_skipped(self):
         # fake a key with one value that is bytes, not text
         with patch("SANScan.winreg.OpenKey"), patch("SANScan.winreg.QueryInfoKey") as fakeInfo, patch("SANScan.winreg.EnumValue") as fakeEnum:
@@ -36,6 +42,6 @@ class TestRunMRU(unittest.TestCase):
             fakeInfo.return_value = (0, 1, 0) # 1 value 0 time
             fakeEnum.return_value = ("a", r"cmd\1", 1) # letter, what was typed, type
             self.assertEqual(SANScan.RunMRU(), ({"a": "cmd"}, "", "Unknown"))
-            
+
 if __name__ == "__main__":
     unittest.main()
