@@ -119,8 +119,8 @@ def RunMRU():
         for i in range(numValue): # loop through numValue (number of papers in the folder)
             # grab paper number(i) from folder, typed = what was typed, valType = (1,2,etc)
             letter, typed, valType = winreg.EnumValue(folder, i)
-            if not isinstance(typed, str): # check if typed is a str, if not skip the bad value
-                print(f"Bad value, Skipped: {typed}")
+            if not isinstance(typed, str): # check if typed is a str, adn keep it with a label so nothing get hidden
+                MRUdict[letter] = f"Not text: {typed}"
                 continue
             if letter == "MRUList":
                 MRUorder = typed # get data, the order of MRUList
