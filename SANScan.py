@@ -55,7 +55,13 @@ def ExportCSV(rows):
         writer.writerow([]) # blank row between run info and data
         writer.writerow(["Artifact", "Key", "Name", "Value", "Last Written"]) # csv headers
         for row in rows: # write each row to the csv
-            writer.writerow(row)
+            safeRow = [] # new copy of the row that is safe to open in excel
+            for item in row: # check each box in the row
+                if str(item).startswith(("=", "+", "-", "@", "\t", "\r")): # excel could run these as a formula
+                    safeRow.append("'" + item)
+                else:
+                    safeRow.append(item)
+            writer.writerow(safeRow)   
     return fileName
 
 def HashFile(fileName):
