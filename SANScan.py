@@ -189,13 +189,15 @@ def RunWifi():
     """Reads the network profiles Windows saved for every network the PC joined.
     Needs admin since it reads HKEY_LOCAL_MACHINE, main checks for admin first.
     Hands back wifiList, a list of dicts with each network's Name.
-    Hands back None if the network profiles key does not exist, or an empty list if no networks are saved."""
-
+    Hands back None if the network folder does not exist, or an empty list if no networks are saved.
+    Hands back "denied" if the network folder is locked and cannot be read."""
     # check if Network list profiles exist
     try:
         folder = winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkList\Profiles")
     except FileNotFoundError:
         return None # return None if the network folder doesnt exist
+    except PermissionError:
+        return "denied" # return denied if the network folder is locked
     
     wifiList = []
     with folder: # closes folder by itself when block ends
@@ -355,6 +357,8 @@ def main():
                 PrintMessage("Network profiles do not exist.")
             elif RunWifi_list == []: # check if user has any networks in the list
                 PrintMessage("Network folder exists, but it is empty, network profiles possibly have been deleted, or no network was ever joined.")
+            elif RunWifi_list == "denied": # check whether network profiles are locked
+                PrintMessage("Network profiles exist but access was denied.")
             else:
                 # loop through each network dict, num counts the list
                 for num, network in enumerate(RunWifi_list, start=1):
@@ -392,7 +396,9 @@ def main():
                 # catch RunWifi
                 RunWifi_list = RunWifi()
                 # check, loop, and append saved networks rows
-                if RunWifi_list: # true only if it exists and is not empty
+                if RunWifi_list == "denied": # key is locked, save a row so the export shows it
+                    rows.append(["Saved Networks", "HKLM NetworkList Profiles", "", "Access denied", ""])
+                elif RunWifi_list: # true only if it exists and is not empty
                     for network in RunWifi_list:
                         rows.append(["Saved Networks", "HKLM NetworkList Profiles", network["Name"], "", ""])
             else: # tell user saved networks was skipped if they arent running as Admin
