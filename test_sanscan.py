@@ -35,6 +35,12 @@ class TestRunKeys(unittest.TestCase):
             fakeEnum.return_value = ("Bad", b"\xff", 3) # name, raw bytes not text, type
             self.assertEqual(SANScan.RunKeys("fake", "fake"), ({}, "Unknown"))
 
+    def test_locked_run_key_is_denied(self):
+        # fake locked key
+        with patch("SANScan.winreg.OpenKey") as fakeOpen:
+            fakeOpen.side_effect = PermissionError
+            self.assertEqual(SANScan.RunKeys("random", "randy"), ("denied", None))
+
 class TestRunMRU(unittest.TestCase):
     def test_mru_strips_slash_one(self):
         # fake a RunMRU key with one entry that ends in \1
