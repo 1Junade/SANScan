@@ -119,7 +119,7 @@ def RunMRU():
         for i in range(numValue): # loop through numValue (number of papers in the folder)
             # grab paper number(i) from folder, typed = what was typed, valType = (1,2,etc)
             letter, typed, valType = winreg.EnumValue(folder, i)
-            if not isinstance(typed, str): # check if typed is a str, adn keep it with a label so nothing get hidden
+            if not isinstance(typed, str): # check if typed is a str, and keep it with a label so nothing gets hidden
                 MRUdict[letter] = f"Not text: {typed}"
                 continue
             if letter == "MRUList":
@@ -153,7 +153,7 @@ def RunTypedPaths():
             # grab paper number(i), Name = url1, url2, etc, Path = what was typed in the address bar
             Name, Path, valType = winreg.EnumValue(folder, i)
             if not isinstance(Path, str): #Check if Path is a string
-                print(f"Not text, skipped: {Path}")
+                TypedPath_dict[Name] = f"Not text: {Path}" # add name and path to dict with a label so nothing gets hidden
                 continue
             TypedPath_dict[Name] = Path # add name and path to dict
     return TypedPath_dict, KTime # hand back new TypedPath_dict and KTime
@@ -180,7 +180,7 @@ def RunKeys(hive, path):
             # grabs Paper num from folder, Name = Spotify, Discord, Mozilla, etc, Path, full path of startup apps
             Name, fullPath, valType = winreg.EnumValue(folder, i)
             if not isinstance(fullPath, str): #Check if fullPath is a string
-                print(f"Not text, skipped: {fullPath}")
+                RunPath_dict[Name] = f"Not text: {fullPath}" # add name and path to dict with a label so nothing gets hidden
                 continue
             RunPath_dict[Name] = fullPath # Adds fullPath to the dict with the key Name
     return RunPath_dict, KTime  # hand back new dict RunPath_dict and KTime
@@ -310,7 +310,7 @@ def main():
             else:
                 highest = 0  # biggest url number so far, so missing ones still get flagged
                 for name in TypedPaths_dict:
-                    if name.startswith("url") and name[3:].isdigit(): # only url + number names, skips trash so int doesnt crash
+                    if name.startswith("url") and name[3:].isdecimal() and len(name) <= 5: # only url1 to url99, skips trash so int doesnt crash
                         urlNum = int(name[3:])
                         if urlNum > highest:
                             highest = urlNum

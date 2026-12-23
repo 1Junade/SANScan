@@ -27,13 +27,13 @@ class TestRunKeys(unittest.TestCase):
         with patch("SANScan.winreg.OpenKey"), patch("SANScan.winreg.QueryInfoKey") as fakeInfo:
             fakeInfo.return_value = (0, 0, 0) # set fake values to 0
             self.assertEqual(SANScan.RunKeys("fake", "fake"), ({}, "Unknown"))
-
-    def test_non_text_value_skipped(self):
+            
+    def test_non_text_value_is_kept(self):
         # fake a key with one value that is bytes, not text
         with patch("SANScan.winreg.OpenKey"), patch("SANScan.winreg.QueryInfoKey") as fakeInfo, patch("SANScan.winreg.EnumValue") as fakeEnum:
             fakeInfo.return_value = (0, 1, 0) # 1 value, time 0
             fakeEnum.return_value = ("Bad", b"\xff", 3) # name, raw bytes not text, type
-            self.assertEqual(SANScan.RunKeys("fake", "fake"), ({}, "Unknown"))
+            self.assertEqual(SANScan.RunKeys("fake", "fake"), ({"Bad": "Not text: b'\\xff'"}, "Unknown"))
 
     def test_locked_run_key_is_denied(self):
         # fake locked key
