@@ -308,6 +308,7 @@ def main():
             elif TypedPaths_dict == "denied": # check whether TypedPaths is locked
                 PrintMessage("TypedPaths exists but access was denied.")
             else:
+                shown = [] # remember which urls got printed, so odd names can still be found
                 highest = 0  # biggest url number so far, so missing ones still get flagged
                 for name in TypedPaths_dict:
                     if name.startswith("url") and name[3:].isdecimal() and len(name) <= 5: # only url1 to url99, skips trash so int doesnt crash
@@ -319,8 +320,12 @@ def main():
                     # checks whether a url is in the dict, or has been deleted / missing
                     if urlName in TypedPaths_dict:
                         print(f"  {num}. {TypedPaths_dict[urlName]}")
+                        shown.append(urlName) # remember this one got printed
                     else:
                         print(f"  {num}. missing, possibly deleted")
+                for name in TypedPaths_dict: # loop through the dict to find any urls not in the url1, url2, etc order
+                    if name not in shown:
+                        print(f"  [{name}] {TypedPaths_dict[name]} not a normal url name.")
                 PrintFooter(len(TypedPaths_dict))
 
         elif UserInput == 3:
