@@ -156,13 +156,16 @@ def RunKeys(hive, path):
     """Reads one Run or RunOnce key from the registry, the programs that start when a user logs in.
     hive and path come from main, so one function can read any of the 6 keys.
     Hands back RunPath_dict (app name to full path) and KTime (when the key was last written).
-    Hands back None and None if the key does not exist."""
+    Hands back None and None if the key does not exist.
+    Hands back "denied" and None if the key is locked."""
 
     # check if the key exists
     try:
         folder = winreg.OpenKey(hive, path) # open whichever key main handed in
-    except FileNotFoundError:
-        return None, None # return None and leave function if the key does not exist
+    except FileNotFoundError: # return None and leave function if the key does not exist
+        return None, None
+    except PermissionError: # key is there but windows is blocking the scan
+        return "denied", None
     RunPath_dict = {}
     with folder: # open folder and automatically close when done
         KTime = KeyTime(folder) # get the last written time of the folder
@@ -318,6 +321,8 @@ def main():
                     PrintMessage(f"{label} does not exist.")
                 elif Runkeys_Path_dict == {}: # check whether Runkeys path exists but is empty
                     PrintMessage(f"{label} exists but is empty, possibly has no start up applications.")
+                elif Runkeys_Path_dict == "denied": # check whether Runkeys is locked
+                    PrintMessage(f"{label} exists but access was denied.")
                 else:
                     width = shutil.get_terminal_size().columns # get how wide the terminal is
                     # loop through each startup app and its path
@@ -362,7 +367,9 @@ def main():
             for label, hive, path in RunKeyList: # loop through each key
                 # catch Runkeys_Path_dict from RunKeys()
                 Runkeys_Path_dict, KTime = RunKeys(hive, path)
-                if Runkeys_Path_dict: # true only if it exists and is not empty
+                if Runkeys_Path_dict == "denied": # key is locked, save a row so the export shows it
+                    rows.append(["Run Key", label, "", "Access denied", ""])
+                elif Runkeys_Path_dict: # true only if it exists and is not empty
                     for appName, fullPath in Runkeys_Path_dict.items():
                         rows.append(["Run Key", label, appName, fullPath, KTime])
             # check if user is running Admin before exporting
