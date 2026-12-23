@@ -100,13 +100,16 @@ def KeyTime(folder):
 def RunMRU():
     """Reads RunMRU from the registry, the commands typed in the Run box.
     Hands back MRUdict (letter to command), MRUorder (newest first), and KTime (when the key was last written).
-    Hands back None, "", and None if RunMRU does not exist."""
+    Hands back None, "", and None if RunMRU does not exist.
+    Hands back "denied", "", and None if RunMRU is locked."""
     
     # check if RunMRU exists
     try:
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU") 
     except FileNotFoundError:
         return None, "", None
+    except PermissionError: # key is there but key is locked, so windows blocks the scan
+        return "denied", "", None
     MRUdict = {}
     MRUorder = "" # backup incase MRUList doesnt exist
 
@@ -131,13 +134,16 @@ def RunMRU():
 def RunTypedPaths():
     """Reads TypedPaths from the registry, the paths typed in the File Explorer address bar.
     Hands back TypedPath_dict (url name to path) and KTime (when the key was last written).
-    Hands back None and None if TypedPaths does not exist."""
+    Hands back None and None if TypedPaths does not exist.
+    Hands back "denied" and None if TypedPaths is locked."""
 
     # check if TypedPaths exist
     try:
         folder = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths")
     except FileNotFoundError:
         return None, None  # return None, incase TypedPaths doesnt exist
+    except PermissionError:
+        return "denied", None  # return denied, incase TypedPaths is locked
     TypedPath_dict = {} 
 
     with folder: # open folder and automatically close when done
@@ -265,6 +271,9 @@ def main():
                 PrintMessage("RunMRU does not exist.")
             elif MRUdict == {}:
                 PrintMessage("RunMRU exists but is empty, possibly been cleared, or has not been used.")
+            # check if key is locked
+            elif MRUdict == "denied":
+                PrintMessage("RunMRU exists but access was denied.")
             else:
                 if MRUorder == "": # check if MRUList exists
                     print(" MRUList is missing so the real order is Unknown.")
@@ -294,6 +303,8 @@ def main():
                 PrintMessage("TypedPaths does not exist.")
             elif TypedPaths_dict == {}: # check if TypedPaths_dict exists but is empty
                 PrintMessage("TypedPaths exists but is empty, possibly been cleared or has not been used.")
+            elif TypedPaths_dict == "denied": # check whether TypedPaths is locked
+                PrintMessage("TypedPaths exists but access was denied.")
             else:
                 highest = 0  # biggest url number so far, so missing ones still get flagged
                 for name in TypedPaths_dict:
@@ -355,12 +366,16 @@ def main():
             rows = []
             # check, loop, and append RunMRU row
             MRUdict, MRUorder, KTime = RunMRU()
-            if MRUdict: # true only if it exists and is not empty
+            if MRUdict == "denied": # key is locked, save a row so the export shows it
+                rows.append(["RunMRU", "HKCU RunMRU", "", "Access denied", ""])
+            elif MRUdict: # true only if it exists and is not empty
                 for letter in MRUdict: # loop through dict and append each row
                     rows.append(["RunMRU", "HKCU RunMRU", letter, MRUdict[letter], KTime])
             # check, loop, and append TypedPaths row       
             TypedPaths_dict, KTime = RunTypedPaths()
-            if TypedPaths_dict: # true only if it exists and is not empty
+            if TypedPaths_dict == "denied": # key is locked, save a row so the export shows it
+                rows.append(["TypedPaths", "HKCU TypedPaths", "", "Access denied", ""])
+            elif TypedPaths_dict: # true only if it exists and is not empty
                 for name, path in TypedPaths_dict.items(): # loop through dict and append each row
                     rows.append(["TypedPaths", "HKCU TypedPaths", name, path, KTime])
             # check, loop, and append Run Keys rows
