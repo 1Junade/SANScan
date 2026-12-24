@@ -20,7 +20,7 @@ HKCU is just your own account, HKLM is every account on the PC. RunOnce runs a p
 
 Saved Networks reads the network profiles Windows saves for every network the PC has joined. Right now it shows each network's name.
 
-Every artifact shows when its key was last written in UTC format.
+Every artifact except Saved Networks shows when its key was last written in UTC format.
 
 
 ## How to run
@@ -47,11 +47,13 @@ Saved Networks reads the network profiles, which is a part of the registry that 
 
 Option 5 saves everything into a CSV file. The file name has the date and time so each export is its own file. The columns are Artifact, Key, Name, Value, and Last Written. Saved Networks gets skipped if you are not running as admin.
 
+If a value starts with =, +, -, or @, it puts a quote in front so Excel does not run it as a formula.
+
 The CSV starts with the host, user and run time, and SANScan prints a SHA-256 hash of the file after saving the export.
 
 ## Forensic notes
 
-The last written time is for the whole key, not each entry, so only the newest entry lines up with it. An empty key with a recent time means something was there but then got removed. Something in HKLM Run means whoever put it in there had Admin.
+The last written time is for the whole key, not each entry, so only the newest entry lines up with it. An empty key with a recent time can mean something was there but then got removed. Something in HKLM Run means whoever put it in there had Admin.
 
 ## Requirements
 
@@ -59,6 +61,10 @@ Windows, Python 3 (tested on 3.14).
 
 ## Limitations
 It reads the live machine you run the script on, it does not read hive files pulled from a disk image yet.
+
+If your PC is 64 bit use 64 bit Python. 32 bit Python reads the WOW6432Node keys instead, so HKLM Run will not be right.
+
+If you click Yes on the admin popup with a different account, HKCU will be that account, not yours.
 
 ## Test
 
