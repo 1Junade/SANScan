@@ -13,6 +13,7 @@ import csv # csv format conversion
 import socket # get the computer name
 import getpass # get the logged in username
 import hashlib # make a SHA-256 fingerprint of the csv export
+import os # get the full path of the csv file
 from datetime import datetime, timedelta, timezone # turn registry time into a real date
 
 def PrintHeader(title):
@@ -415,7 +416,7 @@ def main():
             else: # tell user saved networks was skipped if they arent running as Admin
                 print(" Not running as admin, Saved Networks skipped.")
             fileName = ExportCSV(rows) # export csv and catch it
-            print(f" Saved {len(rows)} rows to {fileName}.")
+            print(f" Saved {len(rows)} rows to {os.path.abspath(fileName)}")
             fileHashValue = HashFile(fileName) # SHA-256 hash the file to prove integrity
             print(f" SHA-256: {fileHashValue}") # print hash
 
